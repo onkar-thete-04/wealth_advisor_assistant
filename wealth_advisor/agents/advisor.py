@@ -1,0 +1,125 @@
+"""Words the findings as advice: by AI when it passes the checks, otherwise from templates."""
+import json
+import re
+from decimal import Decimal
+
+from wealth_advisor import config
+from wealth_advisor.agents.base import Advice, AgentResult
+from wealth_advisor.models import Recommendation
+
+PRIORITIES = ("high", "medium", "low")
+FINDING_ID = re.compile(r"\bF\d+\b")
+NUMBER = re.compile(r"\d+(?:,\d+)*(?:\.\d+)?")
+
+SYSTEM = (
+    "You draft advice for a human wealth advisor who will review it. Use only the facts given. "
+    "Cover every finding and cite its id in finding_ids. Write no number that is not in the facts. "
+    "Do not name products or promise returns. Keep each action and rationale to one or two sentences.")
+
+_STRING = {"type": "string"}
+_ITEM = {"action": _STRING, "rationale": _STRING,
+         "priority": {"type": "string", "enum": list(PRIORITIES)},
+         "finding_ids": {"type": "array", "items": _STRING}}
+SCHEMA = {
+    "type": "object", "additionalProperties": False, "required": ["recommendations"],
+    "properties": {"recommendations": {"type": "array", "items": {
+        "type": "object", "additionalProperties": False, "required": list(_ITEM), "properties": _ITEM}}}}
+
+TEMPLATES = {
+    "unusual_transaction": ("Confirm the unusual transaction with the client",
+                            "A spend is far outside the client's normal pattern."),
+    "duplicate_transaction": ("Check for a double charge",
+                              "Identical transactions appear more than once on the same day."),
+    "low_emergency_fund": ("Build up the emergency fund first",
+                           "Cash covers less spending than the minimum buffer."),
+    "concentration": ("Plan to reduce the largest positions",
+                      "A single holding carries too much of the portfolio."),
+    "allocation_drift": ("Rebalance towards the target allocation",
+                         "Equity exposure no longer matches the risk profile."),
+    "negative_cash_flow": ("Review the latest month's budget", "Spending exceeded income."),
+    "large_loss": ("Review the loss-making holding", "A holding has fallen well below its cost."),
+    "data_quality": ("Correct the client record before acting",
+                     "Some data was missing or invalid and was left out of the analysis."),
+}
+
+
+def template_advice(findings):
+    if not findings:
+        return [Recommendation("No action needed", "No anomaly rule was triggered on the data checked.",
+                               "low", [])]
+    by_code = {}
+    for finding in findings:
+        by_code.setdefault(finding.code, []).append(finding)
+    return [Recommendation(*TEMPLATES[code], group[0].severity, [f.id for f in group])
+            for code, group in by_code.items()]
+
+
+def _numbers(text):
+    return [Decimal(n.replace(",", "")) for n in NUMBER.findall(FINDING_ID.sub(" ", text))]
+
+
+def validate_advice(obj, findings, facts):
+    """Raise ValueError unless every line cites real findings and uses only numbers from the facts."""
+    items = obj.get("recommendations") if isinstance(obj, dict) else None
+    if not isinstance(items, list) or not items:
+        raise ValueError("no recommendations")
+    known, allowed = {f.id for f in findings}, _numbers(facts)
+    recommendations = []
+    for item in items:
+        if not isinstance(item, dict):
+            raise ValueError("recommendation is not an object")
+        action, rationale = item.get("action"), item.get("rationale")
+        priority, ids = item.get("priority"), item.get("finding_ids")
+        if not all(isinstance(t, str) and t.strip() for t in (action, rationale)):
+            raise ValueError("empty action or rationale")
+        if priority not in PRIORITIES:
+            raise ValueError("unknown priority")
+        if not isinstance(ids, list) or not ids or not all(isinstance(i, str) and i in known for i in ids):
+            raise ValueError("cites a finding that does not exist")
+        for number in _numbers(f"{action} {rationale}"):
+            step = Decimal(1).scaleb(number.as_tuple().exponent)
+            if not any(a.quantize(step) == number for a in allowed):
+                raise ValueError("states a number that is not in the findings")
+        recommendations.append(Recommendation(action, rationale, priority, ids))
+    return recommendations
+
+
+def _facts(ctx):
+    client = ctx.data.client
+    return json.dumps({  # derived values only: no names, ids or text from the record
+        "risk_profile": client.risk_profile,
+        "base_currency": client.base_currency,
+        "metrics": ctx.analysis.metrics,
+        "thresholds": {name.lower(): value for name, value in vars(config).items() if name.isupper()},
+        "findings": [{"id": f.id, "code": f.code, "severity": f.severity, "evidence": f.evidence}
+                     for f in ctx.analysis.findings],
+    }, default=str)
+
+
+class AdvisorAgent:
+    name = "advisor"
+
+    def run(self, ctx):
+        findings = ctx.analysis.findings
+
+        def template(status, *warnings):
+            return AgentResult(status, Advice(template_advice(findings), "template"), list(warnings))
+
+        if not findings or not ctx.use_llm:
+            return template("ok")
+        facts = _facts(ctx)
+        reply = ctx.tools.call("llm", system=SYSTEM, user=facts, schema=SCHEMA)
+        if not reply.ok:
+            return template("degraded", f"AI unavailable ({reply.error}), used template advice")
+        try:
+            recommendations = validate_advice(reply.data, findings, facts)
+        except (ValueError, TypeError, ArithmeticError) as error:
+            reason = str(error) if isinstance(error, ValueError) else type(error).__name__
+            return template("degraded", f"AI advice rejected ({reason}), used template advice")
+        cited = {i for r in recommendations for i in r.finding_ids}
+        missed = [f for f in findings if f.id not in cited]
+        warnings = []
+        if missed:
+            recommendations += template_advice(missed)
+            warnings.append(f"AI skipped {len(missed)} finding(s); added template advice for them")
+        return AgentResult("ok", Advice(recommendations, "ai"), warnings)
