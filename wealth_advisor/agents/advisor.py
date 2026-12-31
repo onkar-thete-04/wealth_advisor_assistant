@@ -1,7 +1,6 @@
 """Words the findings as advice: by AI when it passes the checks, otherwise from templates."""
 import json
 import re
-from decimal import Decimal
 
 from wealth_advisor import config
 from wealth_advisor.agents.base import Advice, AgentResult
@@ -9,11 +8,16 @@ from wealth_advisor.models import Recommendation
 
 PRIORITIES = ("high", "medium", "low")
 FINDING_ID = re.compile(r"\bF\d+\b")
-NUMBER = re.compile(r"\d+(?:,\d+)*(?:\.\d+)?")
+# digits, or a spelled-out quantity; "one" is left out because it is ordinary English
+FIGURE = re.compile(
+    r"\d|\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|"
+    r"seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|"
+    r"million|billion|lakh|crore)s?\b", re.IGNORECASE)
 
 SYSTEM = (
     "You draft advice for a human wealth advisor who will review it. Use only the facts given. "
-    "Cover every finding and cite its id in finding_ids. Write no number that is not in the facts. "
+    "Cover every finding and cite its id in finding_ids. Write no numbers, amounts, percentages or dates, "
+    "in digits or words: the report prints the correct figures beside your advice. "
     "Do not name products or promise returns. Keep each action and rationale to one or two sentences.")
 
 _STRING = {"type": "string"}
@@ -43,7 +47,7 @@ TEMPLATES = {
 }
 
 
-# What each rule means, so the model does not have to guess from a code. No digits: see _numbers.
+# What each rule means, so the model does not have to guess from a code.
 RULES = {
     "unusual_transaction": "one spend far larger than the client's other spending",
     "duplicate_transaction": "identical transactions on the same day",
@@ -69,16 +73,12 @@ def template_advice(findings, not_checked=()):
             for code, group in by_code.items()]
 
 
-def _numbers(text):
-    return [Decimal(n.replace(",", "")) for n in NUMBER.findall(FINDING_ID.sub(" ", text))]
-
-
-def validate_advice(obj, findings, facts):
-    """Raise ValueError unless every line cites real findings and uses only numbers from the facts."""
+def validate_advice(obj, findings):
+    """Raise ValueError unless every line cites real findings and states no figure of its own."""
     items = obj.get("recommendations") if isinstance(obj, dict) else None
     if not isinstance(items, list) or not items:
         raise ValueError("no recommendations")
-    severity, allowed = {f.id: f.severity for f in findings}, _numbers(facts)
+    severity = {f.id: f.severity for f in findings}
     recommendations = []
     for item in items:
         if not isinstance(item, dict):
@@ -91,10 +91,8 @@ def validate_advice(obj, findings, facts):
             raise ValueError("unknown priority")
         if not isinstance(ids, list) or not ids or not all(isinstance(i, str) and i in severity for i in ids):
             raise ValueError("cites a finding that does not exist")
-        for number in _numbers(f"{action} {rationale}"):
-            step = Decimal(1).scaleb(number.as_tuple().exponent)
-            if not any(a.quantize(step) == number for a in allowed):
-                raise ValueError("states a number that is not in the findings")
+        if FIGURE.search(FINDING_ID.sub(" ", f"{action} {rationale}")):
+            raise ValueError("states a figure; only the report may do that")
         # the rules set the priority: the model must not be able to play a finding down
         priority = min((severity[i] for i in ids), key=PRIORITIES.index)
         recommendations.append(Recommendation(action, rationale, priority, ids))
@@ -126,13 +124,12 @@ class AdvisorAgent:
 
         if not findings or not ctx.use_llm:
             return template("ok")
-        facts = _facts(ctx)
-        reply = ctx.tools.call("llm", system=SYSTEM, user=facts, schema=SCHEMA)
+        reply = ctx.tools.call("llm", system=SYSTEM, user=_facts(ctx), schema=SCHEMA)
         if not reply.ok:
             return template("degraded", f"AI unavailable ({reply.error}), used template advice")
         try:
-            recommendations = validate_advice(reply.data, findings, facts)
-        except (ValueError, TypeError, ArithmeticError) as error:
+            recommendations = validate_advice(reply.data, findings)
+        except (ValueError, TypeError) as error:
             reason = str(error) if isinstance(error, ValueError) else type(error).__name__
             return template("degraded", f"AI advice rejected ({reason}), used template advice")
         cited = {i for r in recommendations for i in r.finding_ids}

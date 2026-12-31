@@ -15,7 +15,7 @@ FINDINGS = [Finding("F1", "concentration", "medium", "k1", "SECRET-PAYEE holds 4
             Finding("F2", "low_emergency_fund", "high", "k2", "m", {"cash_months": "1.50"})]
 
 
-def rec(rationale="The holding is 40% of the portfolio.", finding_ids=("F1", "F2"), priority="high"):
+def rec(rationale="The holding is too large for the portfolio.", finding_ids=("F1", "F2"), priority="high"):
     return {"recommendations": [{"action": "Review the holding", "rationale": rationale,
                                  "priority": priority, "finding_ids": list(finding_ids)}]}
 
@@ -46,10 +46,16 @@ class AdvisorTest(unittest.TestCase):
         result, _ = advise(rec())
         self.assertEqual((result.status, result.output.source), ("ok", "ai"))
 
-    def test_numbers_may_be_rounded_or_grouped(self):
-        for text in ("Cash covers 1.5 months.", "Cover is about 2 months, under 3.", "A 40.00% share of 1,00."):
+    def test_the_model_may_not_write_figures(self):
+        # even a correct figure is rejected: it could be attached to the wrong thing
+        for text in ("The holding is 40% of the portfolio.", "Cash covers 1.50 months.", "Keep a three-month buffer.",
+                     "About fifty percent is too much.", "Spending in December 2026 was high."):
             with self.subTest(text):
-                self.assertEqual(advise(rec(text))[0].output.source, "ai")
+                result, _ = advise(rec(text))
+                self.assertEqual((result.status, result.output.source), ("degraded", "template"))
+
+    def test_finding_ids_and_the_word_one_are_not_figures(self):
+        self.assertEqual(advise(rec("F1 is one large holding; see also F2."))[0].output.source, "ai")
 
     def test_invented_number_or_finding_falls_back(self):
         bad_replies = (rec("Move 999999 now"), rec("Move INR999999"), rec("Sell 41% of it"), rec(finding_ids=["F99"]),

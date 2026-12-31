@@ -72,6 +72,16 @@ class ReportTest(unittest.TestCase):
         for expected in ("Recommendations", "Act", "careful", "a\\|b &lt;script>", "Changes since the last run"):
             self.assertIn(expected, text)
 
+    def test_computed_figures_sit_under_each_recommendation(self):
+        finding = Finding("F1", "concentration", "medium", "k", "Fund is 38.19% of the portfolio", {})
+        ctx = RunContext("r", "T1", None, QUIET)
+        ctx.analysis = Analysis({}, [finding])
+        ctx.advice = Advice([Recommendation("Trim the holding", "It is too large.", "medium", ["F1"])], "ai")
+        with tempfile.TemporaryDirectory() as temp:
+            _, md_path = write_report(build_report(ctx, "ok", None), Path(temp))
+            advice = md_path.read_text("utf-8").split("## Findings")[0]
+            self.assertIn("It is too large. F1\n  - F1: Fund is 38.19% of the portfolio", advice)
+
     def test_record_text_cannot_add_images_or_links(self):
         finding = Finding("F1", "concentration", "medium", "k", "![x](http://evil/p.png)", {})
         ctx = RunContext("r", "T1", None, QUIET)
