@@ -129,6 +129,32 @@ class RuleTest(unittest.TestCase):
         self.assertTrue(compute_metrics(prepared)["partial"])
 
 
+class ReviewFindingsTest(unittest.TestCase):
+    def test_lots_of_one_asset_are_added_together(self):
+        found = codes(data([pos(20, asset="x"), pos(20, asset="x"), pos(60, "cash")], profile=None))
+        self.assertEqual(found.count("concentration"), 1)
+        lots = [pos(50, asset="y", cost=100), pos(100, asset="y", cost=100)]
+        self.assertEqual(codes(data(lots, profile=None)).count("large_loss"), 1)
+
+    def test_similar_large_transfers_in_two_months_are_both_flagged(self):
+        for category in ("transfer", ""):
+            transfers = [flow("2026-04-09", -450000, category, "payee A"),
+                         flow("2026-05-09", -430000, category, "payee B")]
+            found = [c for c in codes(data(flows=SPENDS + transfers)) if c == "unusual_transaction"]
+            self.assertEqual(len(found), 2, category)
+
+    def test_three_months_of_a_similar_amount_is_recurring_whatever_the_text(self):
+        rent = [flow(f"2026-0{m}-03", -30000, "rent", f"rent for month {m}") for m in range(1, 4)]
+        self.assertNotIn("unusual_transaction", codes(data(flows=SPENDS + rent)))
+
+    def test_cash_flow_key_is_the_same_in_every_month(self):
+        keys = set()
+        for month in ("11", "12"):
+            prepared = data(flows=[flow(f"2026-{month}-02", -100)])
+            keys |= {f.key for f in findings(prepared) if f.code == "negative_cash_flow"}
+        self.assertEqual(len(keys), 1)
+
+
 class AnalyzerAgentTest(unittest.TestCase):
     def analyse(self, client_id):
         tools = ToolRegistry(QUIET)

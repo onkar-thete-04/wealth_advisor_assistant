@@ -123,9 +123,9 @@ def _transaction(record, as_of):
 
 
 def _items(raw, section, build, as_of, problems):
-    records = raw.get(section, [])
+    records = raw.get(section)
     if not isinstance(records, list):
-        problems.append(Problem(section, None, "not a list"))
+        problems.append(Problem(section, None, "missing or not a list"))
         return []
     items = []
     for index, record in enumerate(records):

@@ -41,7 +41,7 @@ GROQ_API_KEY=your-key
 | Id | Purpose | Expected |
 |---|---|---|
 | C001 | Healthy portfolio | `ok`, no findings, no AI call |
-| C002 | Fraud-like spend, duplicate, concentration, losses, thin cash | `ok`, several findings |
+| C002 | Fraud-like spend, duplicate, concentration, losses, thin cash | several findings; `ok` with AI or `--no-llm`, `degraded` without a key |
 | C003 | Missing price, bad date, unknown currency | `degraded`, problems listed |
 | C004 | Truncated file | `failed` |
 
@@ -67,7 +67,7 @@ CLI ──> Orchestrator ──> Data Fetcher ──> Analyzer ──> Advisor �
 
 ### Flow and routing
 
-Agents never call each other. Each returns an `AgentResult` (`ok`, `degraded` or `failed`), and
+Every agent follows one contract, `Agent` in `agents/base.py`: a name and `run(context)`. Agents never call each other. Each returns an `AgentResult` (`ok`, `degraded` or `failed`), and
 the orchestrator decides what happens next and logs why.
 
 | State | Decision |
@@ -84,10 +84,10 @@ the orchestrator decides what happens next and logs why.
 
 | Rule | Flags when |
 |---|---|
-| Unusual spend | Robust z-score (median and MAD) over 3.5 against other spending; recurring payments are skipped |
+| Unusual spend | Robust z-score (median and MAD) over 3.5 against other spending. Skipped as recurring: the same description at a similar amount in another month, or a similar amount in one category in 3 months |
 | Duplicate | Same date, amount and description |
 | Emergency fund | Cash covers under 3 months of spending |
-| Concentration | One non-cash holding over 25% |
+| Concentration | One non-cash holding over 25%, all its lots added together |
 | Allocation drift | Equity over 10 points from the risk profile target (30 / 60 / 80%) |
 | Cash flow | Latest month spends more than it earns |
 | Large loss | Holding more than 20% below cost |
@@ -110,6 +110,7 @@ Thresholds are in `wealth_advisor/config.py`.
 | No agent framework | The architecture stays visible | Routing and retries are hand-written |
 | Standard library only | Nothing to install | More code than with an HTTP client library |
 | AI output is checked | Cited findings must exist and numbers must appear in the facts | A good answer can be rejected over wording |
+| Rules set priority | The model cannot downgrade a serious finding | The model cannot raise one either |
 | Groq free tier | No cost | Small limits that can change |
 | Median and MAD | One large value cannot hide itself | Sensitive when spending is very regular |
 | SQLite, no vector store | History is structured and small | No semantic recall |
@@ -132,6 +133,8 @@ client data would still need a provider agreement. Reports contain client data: 
 
 - The number check confirms a figure exists in the facts, not that the sentence uses it
   correctly. Numbers written as words are not checked.
+- The model's wording can still understate a finding; its priority and the findings list cannot.
+- A second large payment with the same description at a similar amount is treated as recurring.
 - Cost is converted at today's rate, so gains ignore past currency moves.
 - A part-month before salary day can look like negative cash flow.
 - Thresholds are illustrative, not regulatory guidance.

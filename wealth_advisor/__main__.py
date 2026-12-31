@@ -37,7 +37,7 @@ def main(argv=None, root=PROJECT_ROOT):
     parser.add_argument("--no-llm", action="store_true", help="template advice only, no AI call")
     args = parser.parse_args(argv)
 
-    ids = [args.client] if args.client else sorted(p.stem for p in (root / "data" / "clients").glob("*.json"))
+    ids = [args.client] if args.client is not None else sorted(p.stem for p in (root / "data" / "clients").glob("*.json"))
     if not ids:
         print("No client records found in data/clients")
         return 1

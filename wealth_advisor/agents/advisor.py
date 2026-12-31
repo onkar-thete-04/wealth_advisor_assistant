@@ -43,6 +43,19 @@ TEMPLATES = {
 }
 
 
+# What each rule means, so the model does not have to guess from a code. No digits: see _numbers.
+RULES = {
+    "unusual_transaction": "one spend far larger than the client's other spending",
+    "duplicate_transaction": "identical transactions on the same day",
+    "low_emergency_fund": "cash covers fewer months of spending than the minimum",
+    "concentration": "one single holding, not an asset class, is above the share limit of the portfolio",
+    "allocation_drift": "the total equity share is away from the target for the risk profile",
+    "negative_cash_flow": "spending in the latest month was higher than income",
+    "large_loss": "one holding is well below what was paid for it",
+    "data_quality": "part of the client record was missing or invalid and was left out",
+}
+
+
 def template_advice(findings):
     if not findings:
         return [Recommendation("No action needed", "No anomaly rule was triggered on the data checked.",
@@ -63,7 +76,7 @@ def validate_advice(obj, findings, facts):
     items = obj.get("recommendations") if isinstance(obj, dict) else None
     if not isinstance(items, list) or not items:
         raise ValueError("no recommendations")
-    known, allowed = {f.id for f in findings}, _numbers(facts)
+    severity, allowed = {f.id: f.severity for f in findings}, _numbers(facts)
     recommendations = []
     for item in items:
         if not isinstance(item, dict):
@@ -74,12 +87,14 @@ def validate_advice(obj, findings, facts):
             raise ValueError("empty action or rationale")
         if priority not in PRIORITIES:
             raise ValueError("unknown priority")
-        if not isinstance(ids, list) or not ids or not all(isinstance(i, str) and i in known for i in ids):
+        if not isinstance(ids, list) or not ids or not all(isinstance(i, str) and i in severity for i in ids):
             raise ValueError("cites a finding that does not exist")
         for number in _numbers(f"{action} {rationale}"):
             step = Decimal(1).scaleb(number.as_tuple().exponent)
             if not any(a.quantize(step) == number for a in allowed):
                 raise ValueError("states a number that is not in the findings")
+        # the rules set the priority: the model must not be able to play a finding down
+        priority = min((severity[i] for i in ids), key=PRIORITIES.index)
         recommendations.append(Recommendation(action, rationale, priority, ids))
     return recommendations
 
@@ -91,6 +106,7 @@ def _facts(ctx):
         "base_currency": client.base_currency,
         "metrics": ctx.analysis.metrics,
         "thresholds": {name.lower(): value for name, value in vars(config).items() if name.isupper()},
+        "rules": {f.code: RULES[f.code] for f in ctx.analysis.findings},
         "findings": [{"id": f.id, "code": f.code, "severity": f.severity, "evidence": f.evidence}
                      for f in ctx.analysis.findings],
     }, default=str)
@@ -122,4 +138,5 @@ class AdvisorAgent:
         if missed:
             recommendations += template_advice(missed)
             warnings.append(f"AI skipped {len(missed)} finding(s); added template advice for them")
+        recommendations.sort(key=lambda r: PRIORITIES.index(r.priority))
         return AgentResult("ok", Advice(recommendations, "ai"), warnings)
