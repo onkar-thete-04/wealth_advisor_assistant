@@ -2,6 +2,7 @@
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
+from typing import Protocol, runtime_checkable
 
 
 @dataclass(frozen=True)
@@ -9,6 +10,14 @@ class AgentResult:
     status: str  # ok, degraded or failed
     output: object = None
     warnings: list = field(default_factory=list)
+
+
+@runtime_checkable
+class Agent(Protocol):
+    """What the orchestrator needs from an agent. Agents never call each other."""
+    name: str
+
+    def run(self, ctx: "RunContext") -> AgentResult: ...
 
 
 @dataclass(frozen=True)
@@ -25,6 +34,7 @@ class Flow:  # base currency
     amount: Decimal
     category: str
     description: str
+    original: str = ""  # amount and currency as recorded; does not move with exchange rates
 
 
 @dataclass(frozen=True)

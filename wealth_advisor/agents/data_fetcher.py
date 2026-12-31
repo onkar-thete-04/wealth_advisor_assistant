@@ -46,7 +46,8 @@ class DataFetcherAgent:
                                           h.quantity * h.cost / rate))
         for t in client.transactions:
             if rate := rate_for("transactions", t):
-                flows.append(Flow(t.date, t.amount / rate, t.category, t.description))
+                flows.append(Flow(t.date, t.amount / rate, t.category, t.description,
+                                  f"{t.amount} {t.currency}"))
 
         inflation = None
         if client.country:

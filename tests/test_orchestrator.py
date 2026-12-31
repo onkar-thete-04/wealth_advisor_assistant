@@ -8,6 +8,10 @@ from pathlib import Path
 
 from tests.test_tools import CPI, FX
 from wealth_advisor.__main__ import main
+from wealth_advisor.agents.advisor import AdvisorAgent
+from wealth_advisor.agents.analyzer import AnalyzerAgent
+from wealth_advisor.agents.base import Agent
+from wealth_advisor.agents.data_fetcher import DataFetcherAgent
 from wealth_advisor.log import close_logger, get_logger
 from wealth_advisor.memory import History
 from wealth_advisor.orchestrator import Orchestrator
@@ -75,6 +79,17 @@ class OrchestratorTest(unittest.TestCase):
         report = self.orchestrator().run("C002", "t")
         self.assertEqual((report["status"], report["advice_source"], self.llm_calls), ("degraded", "template", 1))
 
+    def test_every_agent_follows_the_contract(self):
+        for agent in (DataFetcherAgent(), AnalyzerAgent(), AdvisorAgent(), Crash()):
+            self.assertIsInstance(agent, Agent)
+
+    def test_tool_log_lines_name_the_client(self):
+        self.orchestrator().run("C002", "t")
+        lines = [json.loads(line) for line in self.logs().splitlines()]
+        tools = [line for line in lines if line["component"].startswith("tool:")]
+        self.assertTrue(tools)
+        self.assertEqual({line["client_id"] for line in tools}, {"C002"})
+
     def test_no_llm_is_not_degraded(self):
         report = self.orchestrator().run("C002", "t", no_llm=True)
         self.assertEqual((report["status"], self.llm_calls), ("ok", 0))
@@ -123,6 +138,11 @@ class CommandLineTest(unittest.TestCase):
         code, _ = self.run_cli("--client", "../../escape")
         self.assertEqual(code, 1)
         self.assertEqual(list(self.root.parent.rglob("escape*")), [])
+
+    def test_empty_client_id_does_not_mean_all(self):
+        code, out = self.run_cli("--client", "")
+        self.assertEqual(code, 1)
+        self.assertNotIn("C001", out)
 
     def test_no_clients(self):
         shutil.rmtree(self.root / "data" / "clients")

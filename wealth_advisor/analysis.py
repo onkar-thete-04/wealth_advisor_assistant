@@ -55,10 +55,19 @@ def compute_metrics(data):
 
 
 def _recurs(flow, spends):
-    return any(other.category == flow.category
-               and (other.date.year, other.date.month) != (flow.date.year, flow.date.month)
-               and abs(other.amount - flow.amount) <= abs(flow.amount) * config.RECURRING_TOLERANCE
-               for other in spends)
+    """A repeating payment: the same text in another month, or a similar amount in several months."""
+    similar = [other for other in spends if other.category == flow.category
+               and abs(other.amount - flow.amount) <= abs(flow.amount) * config.RECURRING_TOLERANCE]
+    months = {(other.date.year, other.date.month) for other in similar}
+    own = (flow.date.year, flow.date.month)
+    same_text = flow.description and any(
+        other.description == flow.description and (other.date.year, other.date.month) != own
+        for other in similar)
+    return bool(same_text) or bool(flow.category) and len(months) >= config.RECURRING_MONTHS
+
+
+def _key_amount(flow):
+    return flow.original or _round(flow.amount)
 
 
 def _unusual(spends):
@@ -75,33 +84,37 @@ def _unusual(spends):
         else:
             outlier = amount > typical * config.OUTLIER_MEDIAN_MULTIPLE
         if outlier:
-            yield ("unusual_transaction", "high", f"{flow.date}:{_round(amount)}",
+            yield ("unusual_transaction", "high", f"{flow.date}:{_key_amount(flow)}",
                    f"Unusual spend of {_round(amount)} on {flow.date}: {flow.description}",
                    {"date": str(flow.date), "amount": _round(amount), "typical": _round(typical)})
 
 
 def _duplicates(flows):
-    counts = Counter((f.date, f.amount, f.description) for f in flows)
-    for (when, amount, description), count in counts.items():
+    counts = Counter((f.date, f.amount, f.description, _key_amount(f)) for f in flows)
+    for (when, amount, description, key_amount), count in counts.items():
         if count > 1:
-            yield ("duplicate_transaction", "high", f"{when}:{_round(amount)}",
+            yield ("duplicate_transaction", "high", f"{when}:{key_amount}",
                    f"{count} identical transactions of {_round(amount)} on {when}: {description}",
                    {"date": str(when), "amount": _round(amount), "count": count})
 
 
 def _portfolio(data, metrics):
     value = sum((p.value for p in data.positions), Decimal(0))
+    assets = defaultdict(lambda: [Decimal(0), Decimal(0)])  # several lots make one holding
     for p in data.positions:
-        if value and p.asset_class != "cash":
-            share = p.value / value * 100
+        assets[p.asset, p.asset_class][0] += p.value
+        assets[p.asset, p.asset_class][1] += p.cost
+    for (asset, asset_class), (held, cost) in assets.items():
+        if value and asset_class != "cash":
+            share = held / value * 100
             if share > config.CONCENTRATION_PCT:
-                yield ("concentration", "medium", p.asset,
-                       f"{p.asset} is {_round(share)}% of the portfolio",
-                       {"asset_class": p.asset_class, "share_pct": _round(share)})
-        if p.cost > 0 and p.value < p.cost * (100 - config.LOSS_PCT) / 100:
-            loss = _round((p.cost - p.value) / p.cost * 100)
-            yield ("large_loss", "medium", p.asset, f"{p.asset} is down {loss}% on its cost",
-                   {"asset_class": p.asset_class, "loss_pct": loss})
+                yield ("concentration", "medium", asset,
+                       f"{asset} is {_round(share)}% of the portfolio",
+                       {"asset_class": asset_class, "share_pct": _round(share)})
+        if cost > 0 and held < cost * (100 - config.LOSS_PCT) / 100:
+            loss = _round((cost - held) / cost * 100)
+            yield ("large_loss", "medium", asset, f"{asset} is down {loss}% on its cost",
+                   {"asset_class": asset_class, "loss_pct": loss})
 
     profile = data.client.risk_profile
     if profile and value:
@@ -119,7 +132,7 @@ def _cash(data, metrics):
         month = max(months)
         income, spending = months[month]
         if spending > income:
-            yield ("negative_cash_flow", "medium", month,
+            yield ("negative_cash_flow", "medium", "latest_month",
                    f"In {month} spending of {_round(spending)} exceeded income of {_round(income)}",
                    {"month": month, "income": _round(income), "spending": _round(spending)})
     cover = metrics["cash_months"]

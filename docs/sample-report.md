@@ -6,13 +6,13 @@ Status: **ok**. As of: 2026-12-31. Currency: INR. Advice source: ai.
 
 ## Recommendations
 
-- **[high] Investigate the transaction of 450000.00 on 2026-12-18 that deviates sharply from the typical amount of 12650.00.** The amount is unusually high and may indicate error or fraud. F1
-- **[high] Review the duplicate entries of -2499.00 on 2026-11-14 and correct any mistakes.** Duplicate negative transactions can distort the portfolio balance. F2
-- **[high] Increase cash holdings to achieve at least 3 months of cash coverage.** Current cash coverage of 0.72 months is well below the minimum required for an emergency fund. F3
-- **[medium] Rebalance equity holdings to reduce concentration below the 25% threshold per asset class.** Two equity positions at 38.19% and 39.75% exceed the concentration limit, raising portfolio risk. F4, F5
-- **[medium] Assess the equity positions that have incurred a 40.00% loss and consider mitigation actions.** The loss exceeds the 20% loss threshold, indicating significant downside exposure. F6
-- **[medium] Adjust the portfolio to bring equity allocation closer to the 30% target for a conservative risk profile.** Equity currently accounts for 83.03% of the portfolio, causing a substantial allocation drift. F7
-- **[medium] Examine the spending increase to 513000.00 in 2026-12 versus income of 150000.00 and implement cash‑flow controls.** The monthly deficit indicates a negative cash flow that threatens liquidity. F8
+- **[high] Investigate the 450000.00 transaction dated 2026-12-18 for legitimacy** The transaction amount is far larger than the typical spending of 12650.00, triggering a high‑severity unusual transaction flag F1
+- **[high] Review the duplicate -2499.00 entries on 2026-11-14 for possible error or fraud** Identical transactions on the same day were detected, meeting the high‑severity duplicate transaction rule F2
+- **[high] Increase cash reserves to meet the minimum three‑month emergency fund requirement** Cash currently covers only 0.72 months of spending, which is below the required minimum F3
+- **[medium] Diversify equity holdings to bring each below the 25% concentration limit** Equity holdings of 38.19% and 39.75% exceed the concentration threshold of 25% F4, F5
+- **[medium] Consider rebalancing or disposing of the equity position that has incurred a 40.00% loss** The loss exceeds the acceptable loss threshold of 20% F6
+- **[medium] Rebalance the portfolio to reduce equity allocation toward the conservative target of 30%** Equity currently represents 83.03% of the portfolio, far above the target for a conservative risk profile F7
+- **[medium] Adjust spending or increase income to resolve the negative cash flow observed in December 2026** Spending of 513000.00 exceeds income of 150000.00, indicating a medium‑severity cash flow issue F8
 
 ## Findings
 
@@ -38,15 +38,15 @@ Status: **ok**. As of: 2026-12-31. Currency: INR. Advice source: ai.
 | cash_months | "0.72" |
 | cash_inflation_erosion | "2398.85" |
 | partial | false |
-| not_checked | [] |
+| not_checked | \[\] |
 
 ## Changes since the last run
 
-- previous_run_at: null
-- new: ["unusual_transaction:2026-12-18:450000.00", "duplicate_transaction:2026-11-14:-2499.00", "low_emergency_fund:cash", "concentration:Single technology stock", "concentration:US index ETF", "large_loss:Small cap stock", "allocation_drift:equity", "negative_cash_flow:2026-12"]
-- recurring: []
-- resolved: []
-- value_change: null
+- previous_run_at: "2026-12-31T13:11:35"
+- new: \[\]
+- recurring: \["unusual_transaction:2026-12-18:-450000 INR", "duplicate_transaction:2026-11-14:-2499 INR", "low_emergency_fund:cash", "concentration:Single technology stock", "concentration:US index ETF", "large_loss:Small cap stock", "allocation_drift:equity", "negative_cash_flow:latest_month"\]
+- resolved: \[\]
+- value_change: "0.00"
 
 ## Data sources
 

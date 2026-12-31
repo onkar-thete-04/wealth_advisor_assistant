@@ -27,7 +27,10 @@ def build_report(ctx, status, history):
 
 
 def _safe(value):
-    return str(value).replace("|", "\\|").replace("<", "&lt;")
+    text = str(value).replace("<", "&lt;")
+    for character in "|[]":
+        text = text.replace(character, "\\" + character)
+    return text
 
 
 def _markdown(report):

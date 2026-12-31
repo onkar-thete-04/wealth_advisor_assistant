@@ -7,7 +7,7 @@ from pathlib import Path
 
 from wealth_advisor.agents.advisor import AdvisorAgent
 from wealth_advisor.agents.analyzer import AnalyzerAgent
-from wealth_advisor.agents.base import AgentResult, RunContext
+from wealth_advisor.agents.base import Agent, AgentResult, RunContext
 from wealth_advisor.agents.data_fetcher import DataFetcherAgent
 from wealth_advisor.log import log_event
 from wealth_advisor.memory import compare
@@ -20,8 +20,8 @@ HISTORY_ERRORS = (sqlite3.Error, OSError, ArithmeticError, KeyError, TypeError, 
 class Orchestrator:
     def __init__(self, tools, logger, history=None, agents=None):
         self.tools, self.logger, self.history = tools, logger, history
-        self.agents = {"fetch": DataFetcherAgent(), "analyze": AnalyzerAgent(), "advise": AdvisorAgent(),
-                       **(agents or {})}
+        self.agents: dict[str, Agent] = {"fetch": DataFetcherAgent(), "analyze": AnalyzerAgent(),
+                                         "advise": AdvisorAgent(), **(agents or {})}
 
     def _log(self, ctx, level, event, reason="", duration_ms=None, component="orchestrator"):
         log_event(self.logger, level, component, event, ctx.client_id, reason, duration_ms)
@@ -69,6 +69,7 @@ class Orchestrator:
 
     def run(self, client_id, run_id, no_llm=False):
         ctx = RunContext(run_id, client_id, self.tools, self.logger)
+        self.tools.client_id = client_id
         statuses = []
 
         def finish(history=None):

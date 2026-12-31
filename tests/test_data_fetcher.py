@@ -5,6 +5,7 @@ from tests.helpers import holding, raw_client, txn
 from tests.test_tools import QUIET
 from wealth_advisor.agents.base import RunContext
 from wealth_advisor.agents.data_fetcher import DataFetcherAgent
+from wealth_advisor.analysis import compute_metrics, detect
 from wealth_advisor.models import parse_client
 from wealth_advisor.tools.registry import ToolRegistry, ToolResult
 
@@ -45,6 +46,17 @@ class DataFetcherTest(unittest.TestCase):
         records = [holding(price=None), holding(currency="XXX")]
         result = run(context(raw_client(holdings=records)))
         self.assertEqual([p.index for p in result.output.problems], [0, 1])
+
+    def test_finding_keys_do_not_move_with_exchange_rates(self):
+        spend = {**txn("2026-12-01", -5), "currency": "USD"}
+        raw = raw_client(transactions=[spend, spend])
+        keys = []
+        for rate in ("0.01", "0.02"):
+            prepared = run(context(raw, rates={"USD": Decimal(rate)})).output
+            keys.append([f.key for f in detect(prepared, compute_metrics(prepared))
+                         if f.code == "duplicate_transaction"])
+        self.assertTrue(keys[0])
+        self.assertEqual(keys[0], keys[1])
 
     def test_missing_record_fails(self):
         self.assertEqual(run(context(raw=None)).status, "failed")

@@ -72,6 +72,14 @@ class ReportTest(unittest.TestCase):
         for expected in ("Recommendations", "Act", "careful", "a\\|b &lt;script>", "Changes since the last run"):
             self.assertIn(expected, text)
 
+    def test_record_text_cannot_add_images_or_links(self):
+        finding = Finding("F1", "concentration", "medium", "k", "![x](http://evil/p.png)", {})
+        ctx = RunContext("r", "T1", None, QUIET)
+        ctx.analysis = Analysis({}, [finding])
+        with tempfile.TemporaryDirectory() as temp:
+            _, md_path = write_report(build_report(ctx, "ok", None), Path(temp))
+            self.assertNotIn("![x](", md_path.read_text("utf-8"))
+
     def test_failed_report_without_data(self):
         report = build_report(RunContext("r", "T1", None, QUIET), "failed", None)
         self.assertEqual((report["findings"], report["status"]), ([], "failed"))

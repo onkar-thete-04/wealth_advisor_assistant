@@ -39,6 +39,12 @@ class ParseClientTest(unittest.TestCase):
         with self.assertRaises(InvalidClient):
             parse_client([1, 2])
 
+    def test_missing_sections_are_reported_but_empty_lists_are_fine(self):
+        raw = {k: v for k, v in raw_client().items() if k not in ("holdings", "transactions")}
+        _, problems = parse_client(raw)
+        self.assertEqual([p.section for p in problems], ["holdings", "transactions"])
+        self.assertEqual(parse_client(raw_client(holdings=[]))[1], [])
+
     def test_text_is_single_line_and_capped(self):
         client, _ = parse_client(raw_client(name="a\nb\x00" + "c" * 500))
         self.assertNotIn("\n", client.name)

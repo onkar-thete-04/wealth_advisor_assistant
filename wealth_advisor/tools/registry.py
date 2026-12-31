@@ -17,6 +17,7 @@ class ToolRegistry:
     def __init__(self, logger):
         self._tools = {}
         self._logger = logger
+        self.client_id = None  # set by the orchestrator, for the log
 
     def register(self, name, fn):
         self._tools[name] = fn
@@ -28,6 +29,6 @@ class ToolRegistry:
         except Exception as error:  # a tool must never take the run down
             result = ToolResult(False, error=f"{type(error).__name__}: {error}")
         log_event(self._logger, "info" if result.ok else "warning", f"tool:{name}",
-                  f"ok ({result.source})" if result.ok else "failed", reason=result.error or "",
+                  f"ok ({result.source})" if result.ok else "failed", self.client_id, result.error or "",
                   duration_ms=int((time.perf_counter() - started) * 1000))
         return result

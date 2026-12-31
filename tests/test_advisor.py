@@ -15,9 +15,9 @@ FINDINGS = [Finding("F1", "concentration", "medium", "k1", "SECRET-PAYEE holds 4
             Finding("F2", "low_emergency_fund", "high", "k2", "m", {"cash_months": "1.50"})]
 
 
-def rec(rationale="The holding is 40% of the portfolio.", finding_ids=("F1", "F2")):
+def rec(rationale="The holding is 40% of the portfolio.", finding_ids=("F1", "F2"), priority="high"):
     return {"recommendations": [{"action": "Review the holding", "rationale": rationale,
-                                 "priority": "high", "finding_ids": list(finding_ids)}]}
+                                 "priority": priority, "finding_ids": list(finding_ids)}]}
 
 
 class FakeModel:
@@ -60,6 +60,20 @@ class AdvisorTest(unittest.TestCase):
                 result, _ = advise(bad)
                 self.assertEqual((result.status, result.output.source), ("degraded", "template"))
                 self.assertTrue(result.warnings)
+
+    def test_priority_comes_from_the_rules_not_the_model(self):
+        result, _ = advise(rec(priority="low"))
+        self.assertEqual([r.priority for r in result.output.recommendations], ["high"])
+        two = {"recommendations": rec(finding_ids=["F1"], priority="high")["recommendations"]
+               + rec(finding_ids=["F2"], priority="low")["recommendations"]}
+        result, _ = advise(two)
+        self.assertEqual([(r.priority, r.finding_ids) for r in result.output.recommendations],
+                         [("high", ["F2"]), ("medium", ["F1"])])
+
+    def test_model_is_told_what_each_rule_means(self):
+        _, fake = advise(rec())
+        self.assertIn('"rules"', fake.last_user_prompt)
+        self.assertIn("single holding", fake.last_user_prompt)
 
     def test_uncited_finding_gets_template_line(self):
         result, _ = advise(rec(finding_ids=["F1"]))
