@@ -1,3 +1,4 @@
+import time
 import unittest
 from datetime import date
 from decimal import Decimal
@@ -25,8 +26,8 @@ def flow(when, amount, category="food", description="x"):
     return Flow(date.fromisoformat(when), Decimal(amount), category, description)
 
 
-def data(positions=(), flows=(), problems=(), profile="balanced", inflation="2.4"):
-    client, _ = parse_client(raw_client(risk_profile=profile))
+def data(positions=(), flows=(), problems=(), profile="balanced", inflation="2.4", as_of="2026-12-31"):
+    client, _ = parse_client(raw_client(risk_profile=profile, as_of=as_of))
     rate = None if inflation is None else {"country": "IND", "year": "2025", "rate_pct": Decimal(inflation)}
     return PreparedData(client, list(positions), list(flows), list(problems), rate, {})
 
@@ -160,6 +161,37 @@ class ExtremeValuesTest(unittest.TestCase):
         flows = [flow("2026-01-01", "0.000001", "salary"), flow("2026-01-02", "-0.000001")]
         extreme = data([pos("1e22", "cash")], flows)
         self.assertGreater(compute_metrics(extreme)["cash_months"], 0)
+
+
+class AccuracyTest(unittest.TestCase):
+    def test_regular_spending_needs_double_the_typical_amount(self):
+        spends = [flow(f"2026-0{m}-05", -1000 - m) for m in range(1, 9)]
+        self.assertNotIn("unusual_transaction", codes(data(flows=spends + [flow("2026-08-09", -1500, "other")])))
+        self.assertIn("unusual_transaction", codes(data(flows=spends + [flow("2026-08-09", -2100, "other")])))
+
+    def test_unfinished_month_is_not_judged(self):
+        flows = [flow("2026-11-01", 1000, "salary"), flow("2026-11-02", -500), flow("2026-12-02", -600)]
+        self.assertNotIn("negative_cash_flow", codes(data(flows=flows, as_of="2026-12-15")))
+        self.assertIn("negative_cash_flow", codes(data(flows=flows, as_of="2026-12-31")))
+        only = compute_metrics(data(flows=flows[-1:], as_of="2026-12-15"))
+        self.assertIn("cash flow: no finished month yet", only["not_checked"])
+
+    def test_cash_cover_uses_the_typical_month(self):
+        flows = [flow(f"2026-{m:02}-05", -100) for m in range(8, 12)] + [flow("2026-12-05", -10000)]
+        m = compute_metrics(data([pos(400, "cash")], flows))
+        self.assertEqual((m["typical_monthly_spending"], m["cash_months"]), (100, 4))
+
+    def test_diversified_funds_are_not_a_concentration(self):
+        fund = Position("Index ETF", "equity", Decimal(90), Decimal(90), True)
+        self.assertNotIn("concentration", codes(data([fund, pos(10, "cash")], profile=None)))
+        mixed = [fund, Position("Index ETF", "equity", Decimal(90), Decimal(90), False)]
+        self.assertIn("concentration", codes(data(mixed, profile=None)))
+
+    def test_many_transactions_stay_fast(self):
+        flows = [flow("2026-01-05", -1000 - i % 50, description=str(i)) for i in range(6000)]
+        started = time.perf_counter()
+        codes(data(flows=flows))
+        self.assertLess(time.perf_counter() - started, 5)
 
 
 class AnalyzerAgentTest(unittest.TestCase):

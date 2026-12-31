@@ -24,6 +24,7 @@
     },
     {
       "asset": "US index ETF",
+      "diversified": true,
       "class": "equity",
       "quantity": 20,
       "cost": 420,

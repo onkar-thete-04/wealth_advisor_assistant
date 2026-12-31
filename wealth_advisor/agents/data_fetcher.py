@@ -45,7 +45,7 @@ class DataFetcherAgent:
         for h in client.holdings:
             if rate := rate_for("holdings", h):
                 positions.append(Position(h.asset, h.asset_class, h.quantity * h.price / rate,
-                                          h.quantity * h.cost / rate))
+                                          h.quantity * h.cost / rate, h.diversified))
         for t in client.transactions:
             if rate := rate_for("transactions", t):
                 flows.append(Flow(t.date, t.amount / rate, t.category, t.description,

@@ -26,6 +26,7 @@ class Position:  # base currency
     asset_class: str
     value: Decimal
     cost: Decimal
+    diversified: bool = False
 
 
 @dataclass(frozen=True)

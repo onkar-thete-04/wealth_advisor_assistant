@@ -63,6 +63,10 @@ class DataFetcherTest(unittest.TestCase):
         self.assertEqual((result.output.sources["fx_rates"], result.output.sources["inflation"]),
                          ("live (d)", "live (2025)"))
 
+    def test_diversified_flag_reaches_the_analyzer(self):
+        result = run(context(raw_client(holdings=[holding(diversified=True)])))
+        self.assertTrue(result.output.positions[0].diversified)
+
     def test_missing_record_fails(self):
         self.assertEqual(run(context(raw=None)).status, "failed")
 
