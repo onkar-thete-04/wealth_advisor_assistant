@@ -96,7 +96,7 @@ turned into a `failed` result for that client only.
 Agents call `tools.call(name, **args)` on a registry and receive
 `ToolResult(ok, data, source, error)`. The registry is the single place for
 logging, timing and turning exceptions into results. Each HTTP tool owns a
-5 second timeout, two retries with backoff and a local snapshot fallback.
+timeout (5 seconds for market data, 20 for the AI), two retries with backoff and a local snapshot fallback.
 `source` is `live` or `fallback` and appears in the report.
 
 | Tool | Backing | Fallback |
@@ -132,9 +132,9 @@ yearly value cash loses to inflation.
 
 | Rule | Flags when |
 |---|---|
-| Unusual transaction | robust z-score (median and MAD) over 3.5 against the client's other spending; if MAD is 0, over 3 times the median; needs 5 or more, else noted as not checked |
+| Unusual transaction | robust z-score (median and MAD) over 3.5 against the client's other spending; if MAD is 0, over 3 times the median; needs 5 or more, else noted as not checked; recurring payments such as rent are not flagged |
 | Duplicate | same date, amount and description |
-| Concentration | one holding over 25% of the portfolio |
+| Concentration | one non-cash holding over 25% of the portfolio |
 | Allocation drift | equity share more than 10 points from target: conservative 30%, balanced 60%, aggressive 80% |
 | Cash flow | latest month spends more than it earns |
 | Emergency fund | cash under 3 months of spending |
@@ -154,6 +154,7 @@ Each finding has an id, code, severity and the evidence behind it.
   not in what it was given. The template is used instead.
 - Transaction descriptions and asset names are untrusted text and are removed
   from the evidence before it is sent to the model.
+- A finding the model leaves out gets its template recommendation added.
 - Every report says `needs_human_review: true`.
 
 ## Running it
