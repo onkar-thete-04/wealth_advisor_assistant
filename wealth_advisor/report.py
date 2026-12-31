@@ -3,6 +3,8 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
+from wealth_advisor.models import CLIENT_ID
+
 
 def build_report(ctx, status, history):
     data, analysis, advice = ctx.data, ctx.analysis, ctx.advice
@@ -55,6 +57,8 @@ def _markdown(report):
 
 
 def write_report(report, out_dir: Path):
+    if not CLIENT_ID.fullmatch(report["client_id"]):  # it becomes a file name
+        raise ValueError("invalid client id")
     out_dir.mkdir(parents=True, exist_ok=True)
     json_path = out_dir / f"{report['client_id']}.json"
     md_path = out_dir / f"{report['client_id']}.md"
