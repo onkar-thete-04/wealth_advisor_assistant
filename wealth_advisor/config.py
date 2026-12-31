@@ -2,7 +2,8 @@
 from decimal import Decimal
 
 OUTLIER_Z = Decimal("3.5")
-OUTLIER_MEDIAN_MULTIPLE = 3  # used when all other spends are (nearly) identical
+OUTLIER_MEDIAN_MULTIPLE = 3  # used when most spends are identical
+OUTLIER_MIN_MULTIPLE = 2  # very regular spending must also be at least double the typical amount
 MIN_COMPARABLE = 5
 RECURRING_TOLERANCE = Decimal("0.10")
 RECURRING_MONTHS = 3

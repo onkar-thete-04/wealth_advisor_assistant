@@ -26,6 +26,7 @@ class Holding:
     price: Decimal  # per unit
     currency: str
     row: int = 0  # position in the record, for problem reports
+    diversified: bool = False  # a broad fund, not a concentration risk
 
 
 @dataclass(frozen=True)
@@ -109,8 +110,12 @@ def _holding(record, as_of):
         raise ValueError("missing or invalid asset")
     if asset_class not in ASSET_CLASSES:
         raise ValueError("missing or invalid class")
+    diversified = record.get("diversified", False)
+    if not isinstance(diversified, bool):
+        raise ValueError("missing or invalid diversified")
     return Holding(asset, asset_class, _number(record, "quantity"), _number(record, "cost"),
-                   _number(record, "price"), _code(record.get("currency"), "currency"))
+                   _number(record, "price"), _code(record.get("currency"), "currency"),
+                   diversified=diversified)
 
 
 def _transaction(record, as_of):

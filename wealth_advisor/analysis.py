@@ -1,4 +1,5 @@
 """Metrics and anomaly rules. Pure functions: no files, network or AI."""
+from calendar import monthrange
 from collections import Counter, defaultdict
 from decimal import Context, Decimal
 from statistics import median
@@ -23,6 +24,14 @@ def _months(flows):
     return months
 
 
+def _finished_months(data):
+    """A month still running on the as-of date is left out: salary or bills may not be in yet."""
+    months, as_of = _months(data.flows), data.client.as_of
+    if as_of.day != monthrange(as_of.year, as_of.month)[1]:
+        months.pop(f"{as_of:%Y-%m}", None)
+    return months
+
+
 def compute_metrics(data):
     value = sum((p.value for p in data.positions), Decimal(0))
     by_class = defaultdict(Decimal)
@@ -32,12 +41,17 @@ def compute_metrics(data):
     income = sum((m[0] for m in months.values()), Decimal(0)) / len(months) if months else None
     spending = sum((m[1] for m in months.values()), Decimal(0)) / len(months) if months else None
     cash = by_class.get("cash", Decimal(0))
+    finished = _finished_months(data)
+    # the median month, so that one large one-off does not shrink the cash cover
+    typical = median(m[1] for m in (finished or months).values()) if months else None
 
     not_checked = []
     if sum(f.amount < 0 for f in data.flows) <= config.MIN_COMPARABLE:
         not_checked.append("unusual transactions: not enough spending history")
-    if not spending:
+    if not typical:
         not_checked.append("emergency fund: no spending data")
+    if not finished:
+        not_checked.append("cash flow: no finished month yet")
     if not data.client.risk_profile or not value:
         not_checked.append("allocation drift: needs a risk profile and holdings")
 
@@ -48,7 +62,8 @@ def compute_metrics(data):
         "avg_monthly_income": _round(income),
         "avg_monthly_spending": _round(spending),
         "savings_rate_pct": _round((income - spending) / income * 100) if income else None,
-        "cash_months": _round(cash / spending) if spending else None,
+        "typical_monthly_spending": _round(typical),
+        "cash_months": _round(cash / typical) if typical else None,
         "cash_inflation_erosion": _round(cash * data.inflation["rate_pct"] / 100) if data.inflation else None,
         "partial": bool(data.problems),
         "not_checked": not_checked,
@@ -72,19 +87,20 @@ def _key_amount(flow):
 
 
 def _unusual(spends):
-    for index, flow in enumerate(spends):
-        others = [-f.amount for i, f in enumerate(spends) if i != index]
-        if len(others) < config.MIN_COMPARABLE:
-            return
-        amount, typical = -flow.amount, median(others)
-        if amount <= typical or _recurs(flow, spends):
-            continue
-        mad = median(abs(o - typical) for o in others)
+    if len(spends) <= config.MIN_COMPARABLE:
+        return
+    # once for all spends: the median barely moves if one is left out, and this stays fast
+    amounts = [-f.amount for f in spends]
+    typical = median(amounts)
+    mad = median(abs(a - typical) for a in amounts)
+    for flow in spends:
+        amount = -flow.amount
         if mad:
-            outlier = MAD_TO_SIGMA * (amount - typical) / mad > config.OUTLIER_Z
+            outlier = (amount >= typical * config.OUTLIER_MIN_MULTIPLE
+                       and MAD_TO_SIGMA * (amount - typical) / mad > config.OUTLIER_Z)
         else:
             outlier = amount > typical * config.OUTLIER_MEDIAN_MULTIPLE
-        if outlier:
+        if outlier and not _recurs(flow, spends):
             yield ("unusual_transaction", "high", f"{flow.date}:{_key_amount(flow)}",
                    f"Unusual spend of {_round(amount)} on {flow.date}: {flow.description}",
                    {"date": str(flow.date), "amount": _round(amount), "typical": _round(typical)})
@@ -101,12 +117,14 @@ def _duplicates(flows):
 
 def _portfolio(data, metrics):
     value = sum((p.value for p in data.positions), Decimal(0))
-    assets = defaultdict(lambda: [Decimal(0), Decimal(0)])  # several lots make one holding
+    assets = defaultdict(lambda: [Decimal(0), Decimal(0), True])  # several lots make one holding
     for p in data.positions:
-        assets[p.asset, p.asset_class][0] += p.value
-        assets[p.asset, p.asset_class][1] += p.cost
-    for (asset, asset_class), (held, cost) in assets.items():
-        if value and asset_class != "cash":
+        lot = assets[p.asset, p.asset_class]
+        lot[0] += p.value
+        lot[1] += p.cost
+        lot[2] &= p.diversified
+    for (asset, asset_class), (held, cost, diversified) in assets.items():
+        if value and asset_class != "cash" and not diversified:
             share = held / value * 100
             if share > config.CONCENTRATION_PCT:
                 yield ("concentration", "medium", asset,
@@ -128,7 +146,7 @@ def _portfolio(data, metrics):
 
 
 def _cash(data, metrics):
-    months = _months(data.flows)
+    months = _finished_months(data)
     if months:
         month = max(months)
         income, spending = months[month]

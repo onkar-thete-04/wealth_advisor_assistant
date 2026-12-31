@@ -49,6 +49,11 @@ class ParseClientTest(unittest.TestCase):
         client, problems = parse_client(raw_client(holdings=[holding(quantity=1e15, price=1e15)]))
         self.assertEqual((client.holdings, len(problems)), ([], 1))
 
+    def test_diversified_is_an_optional_true_or_false(self):
+        client, problems = parse_client(raw_client(holdings=[holding(diversified=True), holding()]))
+        self.assertEqual(([h.diversified for h in client.holdings], problems), ([True, False], []))
+        self.assertEqual(len(parse_client(raw_client(holdings=[holding(diversified="yes")]))[1]), 1)
+
     def test_text_is_single_line_and_capped(self):
         client, _ = parse_client(raw_client(name="a\nb\x00" + "c" * 500))
         self.assertNotIn("\n", client.name)
