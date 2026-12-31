@@ -22,7 +22,7 @@
 - Text from a client record (names, descriptions, asset names, categories) is never sent to the AI model.
 - Thresholds live only in `wealth_advisor/config.py`.
 - Tests use `unittest` and never touch the network: `python -m unittest discover -v`.
-- Commits have no co-author line and go on `main`. Do not push without the user's yes.
+- Commits have no co-author line. Each task is built on its own branch and merged into `main` with `git merge --no-ff`; never commit to `main` directly. Do not push without the user's yes.
 
 ## Review Focus
 
