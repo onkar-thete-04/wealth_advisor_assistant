@@ -4,7 +4,8 @@ A small multi-agent system that reads a client's financial data, adds market con
 anomalies and writes structured advice for a human advisor to review.
 
 - Python 3.12, standard library only. Nothing to install.
-- Rules produce every number and every flag. An AI model (Groq free tier) only words the advice.
+- Rules produce every number and every flag. An AI model (Groq free tier) only words the advice and
+  is not allowed to write figures.
 - Runs without an API key: advice then comes from templates.
 
 ## Run it
@@ -16,7 +17,7 @@ python -m wealth_advisor --all --offline --no-llm   # no network at all
 python -m unittest discover -v                      # tests, no network
 ```
 
-Reports are written to `reports/<client>.json` and `.md`, logs to `logs/<run>.jsonl`, and run
+`--client` must match a file name in `data/clients` exactly. Reports are written to `reports/<client>.json` and `.md`, logs to `logs/<run>.jsonl`, and run
 history to `history.db`. See a [sample report](docs/sample-report.md).
 
 The exit code is 1 if any client failed. With `--all` that is expected: `C004` is deliberately
@@ -35,6 +36,12 @@ GROQ_API_KEY=your-key
 |---|---|
 | `--offline` | Market data comes from `data/snapshots`. It does not switch off the AI call. |
 | `--no-llm` | Template advice only. |
+
+## Client record
+
+One JSON file per client in `data/clients`, named after its id; `C001.json` shows every field.
+A holding may carry `"diversified": true` (a broad index fund, say) so it is not flagged as a
+concentration.
 
 ## Sample clients (synthetic)
 
@@ -84,12 +91,12 @@ the orchestrator decides what happens next and logs why.
 
 | Rule | Flags when |
 |---|---|
-| Unusual spend | Robust z-score (median and MAD) over 3.5 against other spending. Skipped as recurring: the same description at a similar amount in another month, or a similar amount in one category in 3 months |
+| Unusual spend | Robust z-score (median and MAD) over 3.5 and at least double the typical spend; over 3 times it when most spends are identical. Skipped as recurring: the same description at a similar amount in another month, or a similar amount in one category in 3 months |
 | Duplicate | Same date, amount and description |
-| Emergency fund | Cash covers under 3 months of spending |
-| Concentration | One non-cash holding over 25%, all its lots added together |
+| Emergency fund | Cash covers under 3 months of typical (median month) spending |
+| Concentration | One non-cash holding over 25%, all its lots added together; funds marked diversified are exempt |
 | Allocation drift | Equity over 10 points from the risk profile target (30 / 60 / 80%) |
-| Cash flow | Latest month spends more than it earns |
+| Cash flow | Latest finished month spends more than it earns |
 | Large loss | Holding more than 20% below cost |
 | Data quality | Anything that had to be left out |
 
@@ -109,7 +116,7 @@ Thresholds are in `wealth_advisor/config.py`.
 | Fixed orchestrator, not AI-led | Same input, same path; easy to debug | Less "agentic" |
 | No agent framework | The architecture stays visible | Routing and retries are hand-written |
 | Standard library only | Nothing to install | More code than with an HTTP client library |
-| AI output is checked | Cited findings must exist and numbers must appear in the facts | A good answer can be rejected over wording |
+| AI writes no figures | A real figure can still be attached to the wrong thing, so the report prints computed ones under each line | Plainer advice, and an answer with any figure is discarded |
 | Rules set priority | The model cannot downgrade a serious finding | The model cannot raise one either |
 | Groq free tier | No cost | Small limits that can change |
 | Median and MAD | One large value cannot hide itself | Sensitive when spending is very regular |
@@ -131,12 +138,12 @@ client data would still need a provider agreement. Reports contain client data: 
 
 ## Known limits
 
-- The number check confirms a figure exists in the facts, not that the sentence uses it
-  correctly. Numbers written as words are not checked.
+- The figure check covers digits and number words from "two" up; "one", "half" or "double" pass.
 - The model's wording can still understate a finding; its priority and the findings list cannot.
 - A second large payment with the same description at a similar amount is treated as recurring.
 - Cost is converted at today's rate, so gains ignore past currency moves.
-- A part-month before salary day can look like negative cash flow.
+- The current month is judged for cash flow only when the as-of date is its last day.
+- Short positions and overdrafts are not modelled: negative values are excluded and reported.
 - Thresholds are illustrative, not regulatory guidance.
 
 ## How this was built
