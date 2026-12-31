@@ -1,0 +1,241 @@
+{
+  "id": "C002",
+  "name": "Vikram Shah",
+  "as_of": "2026-12-31",
+  "base_currency": "INR",
+  "country": "IND",
+  "risk_profile": "conservative",
+  "holdings": [
+    {
+      "asset": "Savings account",
+      "class": "cash",
+      "quantity": 100000,
+      "cost": 1,
+      "price": 1,
+      "currency": "INR"
+    },
+    {
+      "asset": "Single technology stock",
+      "class": "equity",
+      "quantity": 600,
+      "cost": 1100,
+      "price": 1500,
+      "currency": "INR"
+    },
+    {
+      "asset": "US index ETF",
+      "class": "equity",
+      "quantity": 20,
+      "cost": 420,
+      "price": 500,
+      "currency": "USD"
+    },
+    {
+      "asset": "Small cap stock",
+      "class": "equity",
+      "quantity": 100,
+      "cost": 2000,
+      "price": 1200,
+      "currency": "INR"
+    },
+    {
+      "asset": "Debt fund",
+      "class": "debt",
+      "quantity": 2000,
+      "cost": 140,
+      "price": 150,
+      "currency": "INR"
+    }
+  ],
+  "transactions": [
+    {
+      "date": "2026-07-01",
+      "amount": 150000,
+      "currency": "INR",
+      "category": "salary",
+      "description": "Monthly salary"
+    },
+    {
+      "date": "2026-07-03",
+      "amount": -45000,
+      "currency": "INR",
+      "category": "rent",
+      "description": "Flat rent"
+    },
+    {
+      "date": "2026-07-10",
+      "amount": -12000,
+      "currency": "INR",
+      "category": "groceries",
+      "description": "Supermarket"
+    },
+    {
+      "date": "2026-07-15",
+      "amount": -5000,
+      "currency": "INR",
+      "category": "utilities",
+      "description": "Electricity and water"
+    },
+    {
+      "date": "2026-08-01",
+      "amount": 150000,
+      "currency": "INR",
+      "category": "salary",
+      "description": "Monthly salary"
+    },
+    {
+      "date": "2026-08-03",
+      "amount": -45000,
+      "currency": "INR",
+      "category": "rent",
+      "description": "Flat rent"
+    },
+    {
+      "date": "2026-08-10",
+      "amount": -13500,
+      "currency": "INR",
+      "category": "groceries",
+      "description": "Supermarket"
+    },
+    {
+      "date": "2026-08-15",
+      "amount": -5000,
+      "currency": "INR",
+      "category": "utilities",
+      "description": "Electricity and water"
+    },
+    {
+      "date": "2026-09-01",
+      "amount": 150000,
+      "currency": "INR",
+      "category": "salary",
+      "description": "Monthly salary"
+    },
+    {
+      "date": "2026-09-03",
+      "amount": -45000,
+      "currency": "INR",
+      "category": "rent",
+      "description": "Flat rent"
+    },
+    {
+      "date": "2026-09-10",
+      "amount": -12800,
+      "currency": "INR",
+      "category": "groceries",
+      "description": "Supermarket"
+    },
+    {
+      "date": "2026-09-15",
+      "amount": -5000,
+      "currency": "INR",
+      "category": "utilities",
+      "description": "Electricity and water"
+    },
+    {
+      "date": "2026-10-01",
+      "amount": 150000,
+      "currency": "INR",
+      "category": "salary",
+      "description": "Monthly salary"
+    },
+    {
+      "date": "2026-10-03",
+      "amount": -45000,
+      "currency": "INR",
+      "category": "rent",
+      "description": "Flat rent"
+    },
+    {
+      "date": "2026-10-10",
+      "amount": -14000,
+      "currency": "INR",
+      "category": "groceries",
+      "description": "Supermarket"
+    },
+    {
+      "date": "2026-10-15",
+      "amount": -5000,
+      "currency": "INR",
+      "category": "utilities",
+      "description": "Electricity and water"
+    },
+    {
+      "date": "2026-11-01",
+      "amount": 150000,
+      "currency": "INR",
+      "category": "salary",
+      "description": "Monthly salary"
+    },
+    {
+      "date": "2026-11-03",
+      "amount": -45000,
+      "currency": "INR",
+      "category": "rent",
+      "description": "Flat rent"
+    },
+    {
+      "date": "2026-11-10",
+      "amount": -12500,
+      "currency": "INR",
+      "category": "groceries",
+      "description": "Supermarket"
+    },
+    {
+      "date": "2026-11-15",
+      "amount": -5000,
+      "currency": "INR",
+      "category": "utilities",
+      "description": "Electricity and water"
+    },
+    {
+      "date": "2026-12-01",
+      "amount": 150000,
+      "currency": "INR",
+      "category": "salary",
+      "description": "Monthly salary"
+    },
+    {
+      "date": "2026-12-03",
+      "amount": -45000,
+      "currency": "INR",
+      "category": "rent",
+      "description": "Flat rent"
+    },
+    {
+      "date": "2026-12-10",
+      "amount": -13000,
+      "currency": "INR",
+      "category": "groceries",
+      "description": "Supermarket"
+    },
+    {
+      "date": "2026-12-15",
+      "amount": -5000,
+      "currency": "INR",
+      "category": "utilities",
+      "description": "Electricity and water"
+    },
+    {
+      "date": "2026-11-14",
+      "amount": -2499,
+      "currency": "INR",
+      "category": "subscriptions",
+      "description": "Streaming subscription"
+    },
+    {
+      "date": "2026-11-14",
+      "amount": -2499,
+      "currency": "INR",
+      "category": "subscriptions",
+      "description": "Streaming subscription"
+    },
+    {
+      "date": "2026-12-18",
+      "amount": -450000,
+      "currency": "INR",
+      "category": "transfer",
+      "description": "Transfer to unrecognised account"
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "id": "C003",
+  "name": "Jordan Lee",
+  "as_of": "2026-12-31",
+  "base_currency": "USD",
+  "country": "USA",
+  "risk_profile": "balanced",
+  "holdings": [
+    {
+      "asset": "Checking account",
+      "class": "cash",
+      "quantity": 20000,
+      "cost": 1,
+      "price": 1,
+      "currency": "USD"
+    },
+    {
+      "asset": "Total market fund",
+      "class": "equity",
+      "quantity": 100,
+      "cost": 200,
+      "price": 260,
+      "currency": "USD"
+    },
+    {
+      "asset": "Private placement",
+      "class": "other",
+      "quantity": 10,
+      "cost": 500,
+      "price": null,
+      "currency": "USD"
+    },
+    {
+      "asset": "Overseas note",
+      "class": "debt",
+      "quantity": 5,
+      "cost": 1000,
+      "price": 1000,
+      "currency": "XXX"
+    }
+  ],
+  "transactions": [
+    {
+      "date": "2026-12-01",
+      "amount": 6000,
+      "currency": "USD",
+      "category": "salary",
+      "description": "Payroll"
+    },
+    {
+      "date": "2026-12-05",
+      "amount": -1800,
+      "currency": "USD",
+      "category": "rent",
+      "description": "Rent"
+    },
+    {
+      "date": "31/12/2026",
+      "amount": -50,
+      "currency": "USD",
+      "category": "misc",
+      "description": "Date in the wrong format"
+    }
+  ]
+}
