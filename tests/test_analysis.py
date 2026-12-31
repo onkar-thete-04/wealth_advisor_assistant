@@ -155,6 +155,13 @@ class ReviewFindingsTest(unittest.TestCase):
         self.assertEqual(len(keys), 1)
 
 
+class ExtremeValuesTest(unittest.TestCase):
+    def test_huge_ratios_do_not_crash(self):
+        flows = [flow("2026-01-01", "0.000001", "salary"), flow("2026-01-02", "-0.000001")]
+        extreme = data([pos("1e22", "cash")], flows)
+        self.assertGreater(compute_metrics(extreme)["cash_months"], 0)
+
+
 class AnalyzerAgentTest(unittest.TestCase):
     def analyse(self, client_id):
         tools = ToolRegistry(QUIET)

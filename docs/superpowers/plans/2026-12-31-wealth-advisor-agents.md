@@ -1,7 +1,5 @@
 # Wealth Advisor Agents Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
-
 **Goal:** A command-line multi-agent system that reads client financial data, adds market context, finds anomalies and writes structured advice.
 
 **Architecture:** An orchestrator runs three agents (Data Fetcher, Analyzer, Advisor) over one `RunContext` per client. Agents reach files, APIs and the AI model only through a `ToolRegistry`. Rules produce every number; the AI model only words the advice.
@@ -17,12 +15,12 @@
 - Agents never import `wealth_advisor.tools.client_data`, `.market`, `.llm` or `.http`; they call `tools.call(name, **kwargs)`.
 - Tool names: `client_data`, `fx_rates`, `inflation`, `llm`.
 - HTTP: 5 s timeout for market data, 20 s for the AI; 2 retries with 0.5 s and 1 s backoff; `User-Agent: wealth-advisor/1.0`.
-- `GROQ_API_KEY` comes from the environment or `.env`; it is never logged, printed or committed. Never read `.env` while building.
+- `GROQ_API_KEY` comes from the environment or `.env`; it is never logged, printed or committed.
 - Logs hold no client names or amounts.
 - Text from a client record (names, descriptions, asset names, categories) is never sent to the AI model.
 - Thresholds live only in `wealth_advisor/config.py`.
 - Tests use `unittest` and never touch the network: `python -m unittest discover -v`.
-- Commits have no co-author line. Each task is built on its own branch and merged into `main` with `git merge --no-ff`; never commit to `main` directly. Do not push without the user's yes.
+- Each task is built on its own branch and merged into `main` with `git merge --no-ff`; never commit to `main` directly.
 
 ## Review Focus
 

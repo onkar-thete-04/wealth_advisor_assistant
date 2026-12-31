@@ -22,6 +22,8 @@ class DataFetcherAgent:
                 degraded = True
                 warnings.append(f"{label} unavailable: {result.error}")
                 return None
+            if stamp := result.data.get("date") or result.data.get("year"):
+                sources[name] = f"{result.source} ({stamp})"  # the report shows how old it is
             if result.source == "fallback":
                 degraded = True
                 warnings.append(f"{label}: live source unavailable, used the saved snapshot")

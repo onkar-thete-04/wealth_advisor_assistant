@@ -144,6 +144,13 @@ class CommandLineTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertNotIn("C001", out)
 
+    def test_wrong_case_id_leaves_the_good_report_alone(self):
+        self.assertEqual(self.run_cli("--client", "C001")[0], 0)
+        report = self.root / "reports" / "C001.json"
+        before = report.read_text("utf-8")
+        self.assertEqual(self.run_cli("--client", "c001")[0], 1)
+        self.assertEqual(report.read_text("utf-8"), before)
+
     def test_no_clients(self):
         shutil.rmtree(self.root / "data" / "clients")
         self.assertEqual(self.run_cli("--all")[0], 1)
