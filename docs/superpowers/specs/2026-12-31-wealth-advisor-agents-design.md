@@ -112,7 +112,7 @@ timeout (5 seconds for market data, 20 for the AI), two retries with backoff and
 
 Client record: id, name, as-of date, base currency, country (ISO3), risk
 profile, holdings (asset, class of `equity`, `debt`, `cash` or `other`,
-quantity, cost, current price, currency) and transactions (date, amount,
+quantity, cost, current price, currency, optional `diversified` flag) and transactions (date, amount,
 currency, category, description). Positive amounts are income, negative are
 spending. Prices come from the record, as they would from a custodian
 statement. A holding whose rate is unavailable live and in the snapshot is
@@ -127,16 +127,16 @@ Totals that exclude something are labelled partial.
 ## Analysis
 
 Metrics: portfolio value, allocation by class, unrealised gain or loss, monthly
-income, spending and savings rate, months of cash cover (cash holdings over average monthly spending) and the
+income, spending and savings rate, months of cash cover (cash holdings over the median month's spending) and the
 yearly value cash loses to inflation.
 
 | Rule | Flags when |
 |---|---|
-| Unusual transaction | robust z-score (median and MAD) over 3.5 against the client's other spending; if MAD is 0, over 3 times the median; needs 5 or more, else noted as not checked; recurring payments such as rent are not flagged |
+| Unusual transaction | robust z-score (median and MAD) over 3.5 against the client's spending and at least double the median; if MAD is 0, over 3 times the median; needs 5 or more, else noted as not checked; recurring payments such as rent are not flagged |
 | Duplicate | same date, amount and description |
-| Concentration | one non-cash holding over 25% of the portfolio |
+| Concentration | one non-cash holding over 25% of the portfolio, unless marked diversified |
 | Allocation drift | equity share more than 10 points from target: conservative 30%, balanced 60%, aggressive 80% |
-| Cash flow | latest month spends more than it earns |
+| Cash flow | latest finished month spends more than it earns |
 | Emergency fund | cash under 3 months of spending |
 | Large loss | holding down more than 20% |
 
@@ -150,8 +150,9 @@ Each finding has an id, code, severity and the evidence behind it.
   `.env` file, and is never logged.
 - A rate limit (HTTP 429) is treated like any other AI failure: template advice.
 - Output must match a schema: action, rationale, priority, finding ids.
-- Rejected if it cites a finding that does not exist, or states a number that is
-  not in what it was given. The template is used instead.
+- Rejected if it cites a finding that does not exist, or states any figure, in
+  digits or words. The template is used instead. The report prints the computed
+  figures under each recommendation.
 - Transaction descriptions and asset names are untrusted text and are removed
   from the evidence before it is sent to the model.
 - A finding the model leaves out gets its template recommendation added.

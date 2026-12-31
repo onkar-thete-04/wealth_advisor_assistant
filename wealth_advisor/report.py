@@ -44,8 +44,11 @@ def _markdown(report):
             lines.extend(["", f"## {title}", "", *rows])
 
     section("Warnings", [f"- {_safe(w)}" for w in report["warnings"]])
-    section("Recommendations", [
-        f"- **[{r['priority']}] {_safe(r['action'])}** {_safe(r['rationale'])} {', '.join(r['finding_ids'])}"
+    messages = {f["id"]: f["message"] for f in report["findings"]}
+    section("Recommendations", [  # the figures come from the rules, never from the model
+        "\n".join([f"- **[{r['priority']}] {_safe(r['action'])}** {_safe(r['rationale'])} "
+                   f"{', '.join(r['finding_ids'])}",
+                   *(f"  - {i}: {_safe(messages[i])}" for i in r["finding_ids"] if i in messages)])
         for r in report["recommendations"]])
     section("Findings", [f"- {f['id']} [{f['severity']}] {_safe(f['message'])}" for f in report["findings"]])
     if report["metrics"]:
