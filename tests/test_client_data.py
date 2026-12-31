@@ -45,6 +45,10 @@ class ParseClientTest(unittest.TestCase):
         self.assertEqual([p.section for p in problems], ["holdings", "transactions"])
         self.assertEqual(parse_client(raw_client(holdings=[]))[1], [])
 
+    def test_absurdly_large_numbers_are_bad_data(self):
+        client, problems = parse_client(raw_client(holdings=[holding(quantity=1e15, price=1e15)]))
+        self.assertEqual((client.holdings, len(problems)), ([], 1))
+
     def test_text_is_single_line_and_capped(self):
         client, _ = parse_client(raw_client(name="a\nb\x00" + "c" * 500))
         self.assertNotIn("\n", client.name)

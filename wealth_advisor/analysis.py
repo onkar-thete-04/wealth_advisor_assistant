@@ -1,6 +1,6 @@
 """Metrics and anomaly rules. Pure functions: no files, network or AI."""
 from collections import Counter, defaultdict
-from decimal import Decimal
+from decimal import Context, Decimal
 from statistics import median
 
 from wealth_advisor import config
@@ -11,7 +11,8 @@ MAD_TO_SIGMA = Decimal("0.6745")
 
 
 def _round(value):
-    return None if value is None else Decimal(value).quantize(Decimal("0.01"))
+    # extra precision: a large amount over a tiny one must not raise
+    return None if value is None else Decimal(value).quantize(Decimal("0.01"), context=Context(prec=60))
 
 
 def _months(flows):

@@ -58,6 +58,11 @@ class DataFetcherTest(unittest.TestCase):
         self.assertTrue(keys[0])
         self.assertEqual(keys[0], keys[1])
 
+    def test_sources_say_how_old_the_data_is(self):
+        result = run(context(raw_client(holdings=[holding(currency="USD")])))
+        self.assertEqual((result.output.sources["fx_rates"], result.output.sources["inflation"]),
+                         ("live (d)", "live (2025)"))
+
     def test_missing_record_fails(self):
         self.assertEqual(run(context(raw=None)).status, "failed")
 

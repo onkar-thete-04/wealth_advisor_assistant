@@ -6,7 +6,7 @@ Date: 2026-12-31. Status: approved.
 
 A small multi-agent system that reads client financial data, adds context from
 public APIs, finds anomalies and produces structured advice for a human advisor.
-It is a technical assessment for an AI Engineer role, due today at 11 PM,
+It is a technical assessment for an AI Engineer role,
 judged on architecture clarity, agent modularity, code quality, edge cases and
 reasoned trade-offs.
 

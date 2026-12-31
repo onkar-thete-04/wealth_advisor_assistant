@@ -98,6 +98,17 @@ class AdvisorTest(unittest.TestCase):
         self.assertEqual(template_advice([])[0].action, "No action needed")
 
 
+class TemplateWordingTest(unittest.TestCase):
+    def test_repeats_are_not_called_charges(self):
+        line = template_advice([Finding("F1", "duplicate_transaction", "high", "k", "m", {})])[0]
+        self.assertNotIn("charge", line.action.lower())
+
+    def test_no_action_says_what_was_not_checked(self):
+        line = template_advice([], ["emergency fund: no spending data"])[0]
+        self.assertIn("Not checked: emergency fund: no spending data", line.rationale)
+        self.assertNotIn("Not checked", template_advice([], [])[0].rationale)
+
+
 class KeyTest(unittest.TestCase):
     def test_key_loading(self):
         with tempfile.TemporaryDirectory() as temp:

@@ -9,7 +9,7 @@ CLIENT_ID = re.compile(r"[A-Za-z0-9_-]+")
 CODE = re.compile(r"[A-Z]{3}")
 ASSET_CLASSES = ("equity", "debt", "cash", "other")
 RISK_PROFILES = ("conservative", "balanced", "aggressive")
-MAX_NUMBER = Decimal("1e15")
+MAX_NUMBER = Decimal("1e11")
 MAX_TEXT = 200
 
 

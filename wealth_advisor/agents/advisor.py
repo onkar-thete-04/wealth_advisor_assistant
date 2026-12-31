@@ -28,7 +28,7 @@ SCHEMA = {
 TEMPLATES = {
     "unusual_transaction": ("Confirm the unusual transaction with the client",
                             "A spend is far outside the client's normal pattern."),
-    "duplicate_transaction": ("Check for a double charge",
+    "duplicate_transaction": ("Check the repeated transaction",
                               "Identical transactions appear more than once on the same day."),
     "low_emergency_fund": ("Build up the emergency fund first",
                            "Cash covers less spending than the minimum buffer."),
@@ -56,10 +56,12 @@ RULES = {
 }
 
 
-def template_advice(findings):
+def template_advice(findings, not_checked=()):
     if not findings:
-        return [Recommendation("No action needed", "No anomaly rule was triggered on the data checked.",
-                               "low", [])]
+        rationale = "No anomaly rule was triggered on the data checked."
+        if not_checked:
+            rationale += f" Not checked: {'; '.join(not_checked)}."
+        return [Recommendation("No action needed", rationale, "low", [])]
     by_code = {}
     for finding in findings:
         by_code.setdefault(finding.code, []).append(finding)
@@ -119,7 +121,8 @@ class AdvisorAgent:
         findings = ctx.analysis.findings
 
         def template(status, *warnings):
-            return AgentResult(status, Advice(template_advice(findings), "template"), list(warnings))
+            advice = template_advice(findings, ctx.analysis.metrics.get("not_checked", []))
+            return AgentResult(status, Advice(advice, "template"), list(warnings))
 
         if not findings or not ctx.use_llm:
             return template("ok")

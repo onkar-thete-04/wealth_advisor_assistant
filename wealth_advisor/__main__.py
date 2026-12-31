@@ -37,7 +37,12 @@ def main(argv=None, root=PROJECT_ROOT):
     parser.add_argument("--no-llm", action="store_true", help="template advice only, no AI call")
     args = parser.parse_args(argv)
 
-    ids = [args.client] if args.client is not None else sorted(p.stem for p in (root / "data" / "clients").glob("*.json"))
+    known = sorted(p.stem for p in (root / "data" / "clients").glob("*.json"))
+    # exact match only: on Windows "c001" would open C001.json and overwrite its good report
+    if args.client is not None and args.client not in known:
+        print(f"No client record with id {args.client!r} in data/clients")
+        return 1
+    ids = known if args.all else [args.client]
     if not ids:
         print("No client records found in data/clients")
         return 1
