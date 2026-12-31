@@ -1,7 +1,7 @@
 """Domain types and the validation of raw client records."""
 import re
 import unicodedata
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 from decimal import Decimal
 
@@ -25,6 +25,7 @@ class Holding:
     cost: Decimal  # per unit
     price: Decimal  # per unit
     currency: str
+    row: int = 0  # position in the record, for problem reports
 
 
 @dataclass(frozen=True)
@@ -34,6 +35,7 @@ class Transaction:
     currency: str
     category: str
     description: str
+    row: int = 0
 
 
 @dataclass(frozen=True)
@@ -130,7 +132,7 @@ def _items(raw, section, build, as_of, problems):
         try:
             if not isinstance(record, dict):
                 raise ValueError("not an object")
-            items.append(build(record, as_of))
+            items.append(replace(build(record, as_of), row=index))
         except ValueError as error:
             problems.append(Problem(section, index, str(error)))
     return items
